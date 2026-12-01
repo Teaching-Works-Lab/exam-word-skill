@@ -16,6 +16,7 @@ AI 痕迹都让整条流水线 fail-fast。这样即使换了生成路径、历�
 6. ``self_contained``   答案无外部引用（参见答案册 Txx / 详见评分细则 / 见另册）
 7. ``no_reference_word`` 答案块标签不带"参考"二字（暗示另有一份更权威答案）
 8. ``no_placeholder``   答案块无指向式占位（参考 4 条 / 提示词链：2；2；1 / 可指出的点）
+9. ``score_table_labels`` 卷首得分表行标签为「题号 / 得分 / 阅卷人」（模板固定值，§3）
 空段落/空白页由 check_pdf_pages.py 单独把关（表格布局需要空段，此处不查）。
 检查 6-8 只针对**答案类文档**（文件名含"答案/标注/评分"或 --answer-key 显式指定），
 学生卷不含答案、题干中出现"参考教材"属正常，不参与这三项。
@@ -53,7 +54,7 @@ AI_STAMP = re.compile(
 
 CHECKS = ("no_backtick", "no_html_escape", "no_md_bold",
           "no_bullet", "no_ai_stamp", "self_contained",
-          "no_reference_word", "no_placeholder")
+          "no_reference_word", "no_placeholder", "score_table_labels")
 ANSWER_CHECKS = ("self_contained", "no_reference_word", "no_placeholder")
 
 # 外部引用：指向另一份文档才能判卷（§15.7）
@@ -100,6 +101,14 @@ def audit(docx_path, answer_key=False):
                 findings["no_reference_word"].append({"para": idx, "text": text[:90]})
             if PLACEHOLDER.search(text.strip()):
                 findings["no_placeholder"].append({"para": idx, "text": text[:90]})
+
+    # 得分表行标签（§3）：模板固定「题号/得分/阅卷人」，spec 写成「分数/得分」会覆盖错
+    if doc.tables:
+        first = doc.tables[0]
+        labels = [row.cells[0].text.strip() for row in first.rows]
+        if labels and labels[0] == "题号" and labels != ["题号", "得分", "阅卷人"]:
+            findings["score_table_labels"].append(
+                {"para": -1, "text": "得分表行标签：%s（应为 题号/得分/阅卷人）" % " / ".join(labels)})
 
     checks = {k: {"pass": len(v) == 0, "count": len(v), "samples": v[:6]}
               for k, v in findings.items()}

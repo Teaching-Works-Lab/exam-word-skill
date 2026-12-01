@@ -47,7 +47,8 @@ def test_gate_detects_html_and_ai():
 def test_gate_checks_list_complete():
     assert set(gate.CHECKS) == {"no_backtick", "no_html_escape", "no_md_bold",
                                 "no_bullet", "no_ai_stamp", "self_contained",
-                                "no_reference_word", "no_placeholder"}
+                                "no_reference_word", "no_placeholder",
+                                "score_table_labels"}
 
 
 def test_gate_detects_external_ref():
@@ -73,6 +74,29 @@ def test_gate_detects_placeholder():
     assert gate.PLACEHOLDER.search("可指出的点")
     assert gate.PLACEHOLDER.search("见下表")
     assert not gate.PLACEHOLDER.search("（3 分）数据增强：对原图做旋转、裁剪扩充样本")
+
+
+
+
+def test_gate_score_table_labels():
+    """§3 得分表行标签必须是 题号/得分/阅卷人（模板固定值）。"""
+    import tempfile
+    from docx import Document
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "paper.docx"
+        doc = Document()
+        t = doc.add_table(rows=3, cols=2)
+        t.rows[0].cells[0].text = "题号"
+        t.rows[1].cells[0].text = "分数"   # 错误标签
+        t.rows[2].cells[0].text = "得分"   # 错误标签
+        doc.save(f)
+        r = gate.audit(f)
+        assert r["checks"]["score_table_labels"]["count"] == 1
+        # 正确标签不命中
+        t.rows[1].cells[0].text = "得分"
+        t.rows[2].cells[0].text = "阅卷人"
+        doc.save(f)
+        assert gate.audit(f)["checks"]["score_table_labels"]["count"] == 0
 
 
 if __name__ == "__main__":

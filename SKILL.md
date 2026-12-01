@@ -106,7 +106,7 @@ This Skill handles the **document side** (Word layout, templates, answer keys, a
 | Ask for a template when none is attached | Use `assets/reference.docx` |
 | Keep a duplicate source file for traceability | Keep only its original path and hash |
 | Interpret “处理一下” as permission to edit | Route to read-only `inspect` |
-| Print section scores in the header score table | Leave the 分数/得分 rows blank; put scores in section headings |
+| Print section scores in the header score table | Leave the 得分/阅卷人 rows blank; put scores in section headings |
 | Keep （1）（2）（3）（4） in one paragraph | Split into indented one-line blocks (pitfalls §4.4) |
 | Add `keep_next` to every question | Skip judgment questions without options (pitfalls §4.2) |
 | Deliver once `verify_docx.py` passes | Render PDF and run per-page split checks (pitfalls §5) |

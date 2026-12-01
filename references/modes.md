@@ -133,7 +133,7 @@ metadata 继承试卷 spec，只改 `paper` / `summary`，并设 `doc_type: "ans
 Implements the `answer-keyed-paper` mode above; full rule set in `references/exam-authoring-pitfalls.md` §11. This is **not** a §10 teacher booklet.
 
 - Derive from the **student-paper spec**, never author a second content source: all stems, options, question numbers and sub-question indentation stay byte-identical to the student paper.
-- Keep the student header (insert 「答案」 after the paper letter), the 学号/姓名 column, and the score table with empty 分数/得分 rows. Keep the same page setup. Stem blocks stay at the student paper's 20 pt; answer blocks are uniformly 18 pt — both set explicitly by the generator, not pasted from an answer booklet (§11.3-6).
+- Keep the student header (insert 「答案」 after the paper letter), the 学号/姓名 column, and the score table with empty 得分/阅卷人 rows (row labels fixed by the template). Keep the same page setup. Stem blocks stay at the student paper's 20 pt; answer blocks are uniformly 18 pt — both set explicitly by the generator, not pasted from an answer booklet (§11.3-6).
 - Objective answers go **into the brackets already present in the stem** (`（B）` `(ABC)` `（×）` `(√)`); read them from the objective-answer JSON, never hand-copy.
 - Replace every answer-space spacer with one uniform `参考答案与评分要点：` label bound to its first bullet, then one rubric paragraph per scoring point. Sub-questions stay as separate `425/-142` blocks; rubric paragraphs align with the stem at `283/-283`.
 - Marks use `（N 分）` only, integers, and **the points of each subjective question must sum to that question's full mark** — checked by both the builder and `verify_answer_keyed_paper.py`.
