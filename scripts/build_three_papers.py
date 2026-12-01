@@ -126,7 +126,13 @@ def build_chaoxing_import(objective, spec, answers, out):
 
     for i, q in enumerate(objective, 1):
         typ = q["type"]
-        doc.add_paragraph(f"{i}.【{typ}】{q['stem']}")
+        stem = q['stem']
+        # 学习通智能导入：题干里的全角空格空括号「（　）」会被平台判为填空题标记，
+        # 把单选题/多选题/判断题误识别为填空题（题干变 ____、答案变 (1) B），
+        # 即使「识别有误 0 题」也题型错。去掉中间的全角空格「（）」后识别正常
+        # （2026-12-01 实测：34 题全对，题型 10 单选/5 多选/10 判断/4 简答/5 综合）。
+        stem = stem.replace("（\u3000）", "（）").replace("(　)", "()")
+        doc.add_paragraph(f"{i}.【{typ}】{stem}")
         for opt in q.get("options", []):
             doc.add_paragraph(opt)
         doc.add_paragraph(f"答案：{clean_markdown(norm_answer(q['answer']))}")

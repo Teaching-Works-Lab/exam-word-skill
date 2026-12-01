@@ -126,6 +126,41 @@ def test_chaoxing_import_global_numbering_and_clean_answer(tmp=None):
     assert "sum=10" in alltext  # 反引号去掉但内容保留
 
 
+def test_chaoxing_import_bracket_not_read_as_fill_blank():
+    """导入版客观题题干不得留全角空格空括号「（　）」，否则学习通误判为填空题。"""
+    import tempfile
+    from docx import Document
+    obj = [
+        {"type": "单选题", "stem": "图灵测试关注的是机器能否（\u3000）。",
+         "options": ["A. 甲", "B. 乙"], "answer": "A"},
+        {"type": "判断题", "stem": "模型上线后仍要关注分布变化。（\u3000）",
+         "options": ["A. 正确", "B. 错误"], "answer": "A"},
+    ]
+    md = """### 四、程序阅读题
+#### 第 1 题（U1，5 分）参考
+**参考答案**
+（5 分）答要点。
+**评分要点**
+- （5 分）正确
+
+### 五、程序查错与测试题
+#### 第 2 题（U2，10 分）参考
+**参考答案**
+（10 分）找 bug。
+**评分要点**
+- （10 分）正确
+"""
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "import.docx"
+        btp.build_chaoxing_import(obj, SPEC, md, out)
+        paras = [p.text for p in Document(out).paragraphs if p.text.strip()]
+    stems = [p for p in paras if p.startswith("1.") or p.startswith("2.")]
+    assert len(stems) == 2
+    for p in stems:
+        assert "（\u3000）" not in p, p  # 全角空格空括号已清除
+        assert "（）" in p or "()" in p, p  # 保留无空格括号骨架，题干通顺
+
+
 if __name__ == "__main__":
     fns = [n for n in dir() if n.startswith("test_") and callable(globals()[n])]
     ok = 0
