@@ -94,6 +94,10 @@ This Skill handles the **document side** (Word layout, templates, answer keys, a
 
 **Chain direction**: `exam-word`（生成 / 换题 / 三卷同出）→ `exam-publish`（前馈锁定 → 终检 → 发布 → 答题纸/批阅）→ `chaoxing-ops`（控件原子 + 界面语义）. Each Skill's SKILL.md links back, so **loading any one pulls in the next at the handoff**. Boundary: keep one physical copy of each knowledge base in its own Skill; **reference by path, never copy images/JSON here**.
 
+**双向核对**: `exam-publish/SKILL.md` 与 `chaoxing-ops/SKILL.md` 各有「双向链接索引」表，其对端行均注明"本链路由 exam-word 生成后交入"；本段即本 Skill 的反向登记。三端互相承认，改任一端职责时同步另两端。
+
+**缓存边界（明确不接入）**: 命题教师姓名来自试卷/spec，是一次性输入、非复用身份事实，按"该不该接三问"第 1 条不过，故本 Skill **不是**缓存消费者，不从本机缓存读写任何值。（此处刻意不写该 Skill 的名称，避免依赖扫描器把本否定声明误计为一条链接——反思第 4 轮。）
+
 ## Common Drift
 
 | Temptation | Required choice |
