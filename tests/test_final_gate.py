@@ -6,7 +6,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
-from derive_answer_keyed_from_docx import clean_markdown  # noqa: E402
+from derive_answer_keyed_from_docx import clean_markdown, LABEL as DERIVE_LABEL  # noqa: E402
+import build_answer_keyed_paper as bkp  # noqa: E402
 import check_final_gate as gate  # noqa: E402
 
 
@@ -97,6 +98,29 @@ def test_gate_score_table_labels():
         t.rows[2].cells[0].text = "阅卷人"
         doc.save(f)
         assert gate.audit(f)["checks"]["score_table_labels"]["count"] == 0
+
+
+def test_documented_gate_names_are_implemented():
+    """文档承诺的门禁名必须真实存在，防止再次出现 §15.7 只写不实现。"""
+    import re
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    promised = set(re.findall(r"check_final_gate\.((?:no_|self_|score_)[a-z_]+)", text))
+    assert promised, "SKILL.md 未声明任何 check_final_gate 检查项"
+    missing = promised - set(gate.CHECKS)
+    assert not missing, f"SKILL.md 承诺但未实现：{sorted(missing)}"
+
+
+def test_all_gate_names_are_documented():
+    """反向：实现的每项门禁都要在 SKILL.md 里可查，避免暗门。"""
+    text = (ROOT / "SKILL.md").read_text(encoding="utf-8")
+    for name in gate.CHECKS:
+        assert name in text, f"{name} 未写入 SKILL.md"
+
+
+def test_answer_label_constants_use_current_wording():
+    """§15.8：所有生成路径的答案块标签都不得带「参考」二字。"""
+    assert bkp.RUBRIC_LABEL == "答案与评分要点："
+    assert DERIVE_LABEL == "答案与评分要点："
 
 
 if __name__ == "__main__":

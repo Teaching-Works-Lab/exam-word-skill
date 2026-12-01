@@ -42,7 +42,7 @@ sys.path.insert(0, str(SKILL / "scripts"))
 import build_from_spec as bfs  # noqa: E402
 
 TEMPLATE = SKILL / "assets/reference.docx"
-LABEL = "参考答案与评分要点："
+LABEL = "答案与评分要点："  # §15.8：不用「参考」二字，暗示另有权威答案
 CHAPTER_RE = re.compile(r"^([一二三四五六七八九十])、")
 QUESTION_RE = re.compile(r"^\d+\s*[、.]")
 BRACKET_RE = re.compile(r"([（(])\s*[\u3000 ]*\s*([)）])")

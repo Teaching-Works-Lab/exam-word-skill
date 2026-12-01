@@ -121,13 +121,18 @@ def _add_header(document, metadata):
     _add_text(document, {"text": metadata["summary"], "style": "Heading 2"})
 
 
-def _populate_score_table(score_table, score_rows):
+def _populate_score_table(score_table, score_rows, canonical_labels=None):
+    """填充得分表；第一列行标签永远取模板值，spec 写错也不许覆盖（§3 复盘）。"""
     if not score_rows:
         return
     for row_index, row in enumerate(score_table.rows):
         row_values = score_rows[row_index] if row_index < len(score_rows) else []
         for column_index, cell in enumerate(row.cells):
-            value = row_values[column_index] if column_index < len(row_values) else ""
+            if column_index == 0 and canonical_labels and row_index < len(canonical_labels):
+                # 模板自带「题号 / 得分 / 阅卷人」才是规范；spec 里的「分数 / 得分」是错误源
+                value = canonical_labels[row_index]
+            else:
+                value = row_values[column_index] if column_index < len(row_values) else ""
             cell.text = str(value)
 
 
@@ -204,6 +209,8 @@ def build_document(template_path, spec_path, output_path):
     _validate_spec(spec)
 
     document = Document(template_path)
+    canonical_score_labels = ([row.cells[0].text.strip() for row in document.tables[0].rows]
+                              if document.tables else None)
     score_table_element = deepcopy(document.tables[0]._tbl) if document.tables else None
     _clear_body(document)
     document.core_properties.author = ""
@@ -217,7 +224,7 @@ def build_document(template_path, spec_path, output_path):
     _add_header(document, spec["metadata"])
     if score_table_element is not None:
         document._body._element.insert(len(document._body._element) - 1, score_table_element)
-        _populate_score_table(document.tables[0], spec.get("score_table"))
+        _populate_score_table(document.tables[0], spec.get("score_table"), canonical_score_labels)
 
     for page_index, page in enumerate(spec["pages"]):
         if page_index:

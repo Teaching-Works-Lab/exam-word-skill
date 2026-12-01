@@ -60,12 +60,13 @@ def norm(s):
 
 
 def parse_subjective(md):
-    """从答案 md 解析主观题 [(参考答案, 评分要点)]，按出现顺序。"""
-    sec = md.split("## 二、主观题参考答案与评分要点", 1)
-    if len(sec) < 2:
-        return []
-    sec = sec[1]
-    parts = re.split(r"^####\s*第\s*\d+\s*题[^\n]*$", sec, flags=re.M)
+    """从答案 md 解析主观题 [(参考答案, 评分要点)]，按出现顺序。
+
+    不依赖某个固定二级标题：答案册常用「## 二、主观题参考答案与评分要点」，
+    也可能直接以「### 四、简答题」开头。旧的硬编码 split 会让合法答案册
+    解析出 0 题，三卷同出因此漏掉主观题对齐（2026-12-01 统一测试暴露）。
+    """
+    parts = re.split(r"^####\s*第\s*\d+\s*题[^\n]*$", md, flags=re.M)
     out = []
     for body in parts[1:]:
         m = re.search(r"\*\*参考答案\*\*\s*\n(.*?)(?=\n\*\*评分要点\*\*|\Z)", body, re.S)
@@ -113,6 +114,7 @@ def build_chaoxing_import(objective, spec, answers, out):
     """学习通 Word 智能导入版：客观题 + 主观题，全局连续编号。"""
     from docx import Document
     from docx.shared import Pt
+    from derive_answer_keyed_from_docx import clean_markdown
 
     subj = parse_subjective(answers)
     stems = subjective_stems(spec)
@@ -127,18 +129,21 @@ def build_chaoxing_import(objective, spec, answers, out):
         doc.add_paragraph(f"{i}.【{typ}】{q['stem']}")
         for opt in q.get("options", []):
             doc.add_paragraph(opt)
-        doc.add_paragraph(f"答案：{norm_answer(q['answer'])}")
+        doc.add_paragraph(f"答案：{clean_markdown(norm_answer(q['answer']))}")
         if q.get("topic"):
             doc.add_paragraph(f"知识点：{q['topic']}")
         if q.get("diff"):
             doc.add_paragraph(f"难易程度：{q['diff']}")
 
-    for i, ((ans, rub), stem) in enumerate(zip(subj, stems), 1):
-        kind = "简答题" if "简答" in stem[:40] or i <= 4 else "综合应用题"
+    # 学习通智能导入按整篇连续编号；主观题必须接着客观题末尾，不能从 1 重启
+    # （旧实现重启导致「客观1、主观1、主观2」，2026-12-01 统一测试捕获）
+    offset = len(objective)
+    for i, ((ans, rub), stem) in enumerate(zip(subj, stems), offset + 1):
+        kind = "简答题" if "简答" in stem[:40] or i <= offset + 4 else "综合应用题"
         doc.add_paragraph(f"{i}.【{kind}】{stem}")
-        doc.add_paragraph(f"答案：{ans}")
+        doc.add_paragraph(f"答案：{clean_markdown(ans)}")
         if rub:
-            doc.add_paragraph(f"答案解析：{rub}")
+            doc.add_paragraph(f"答案解析：{clean_markdown(rub)}")
     doc.save(out)
     return len(objective), len(subj)
 

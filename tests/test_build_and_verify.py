@@ -94,6 +94,7 @@ class BuildAndVerifyTests(unittest.TestCase):
             self.assertIn("output_missing", result["errors"])
 
     def test_score_table_clears_unspecified_template_cells(self):
+        """Regression: spec 里的「分数/得分」行标签不得覆盖模板的「得分/阅卷人」（§3）。"""
         with TemporaryDirectory() as directory:
             temp_path = Path(directory)
             template = ROOT / "assets" / "reference.docx"
@@ -125,6 +126,9 @@ class BuildAndVerifyTests(unittest.TestCase):
             build_from_spec.build_document(template, spec_path, output)
             table = Document(output).tables[0]
 
+            # spec deliberately used the WRONG labels 分数/得分; builder must restore template labels
+            self.assertEqual([row.cells[0].text for row in table.rows][:3],
+                             ["题号", "得分", "阅卷人"])
             self.assertEqual([cell.text for cell in table.rows[0].cells][4:], ["", "", "", ""])
 
     def test_paragraph_flow_controls_are_applied(self):
@@ -174,7 +178,7 @@ class BuildAndVerifyTests(unittest.TestCase):
             self.assertEqual(fmt.first_line_indent.twips, -142)
 
     def test_score_table_rows_are_blank_for_new_papers(self):
-        """Regression: 分数/得分 rows are grading space, not printed scores."""
+        """Regression: 得分/阅卷人 rows are grading space, not printed scores; labels come from the template."""
         with TemporaryDirectory() as directory:
             temp_path = Path(directory)
             template = ROOT / "assets" / "reference.docx"
@@ -204,6 +208,8 @@ class BuildAndVerifyTests(unittest.TestCase):
             )
             build_from_spec.build_document(template, spec_path, output)
             table = Document(output).tables[0]
+            self.assertEqual([row.cells[0].text for row in table.rows],
+                             ["题号", "得分", "阅卷人"])
             for row in table.rows[1:]:
                 self.assertEqual([c.text for c in row.cells][1:], [""] * 7)
 
