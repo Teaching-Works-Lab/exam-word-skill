@@ -157,8 +157,9 @@ def test_chaoxing_import_bracket_not_read_as_fill_blank():
     stems = [p for p in paras if p.startswith("1.") or p.startswith("2.")]
     assert len(stems) == 2
     for p in stems:
-        assert "（\u3000）" not in p, p  # 全角空格空括号已清除
-        assert "（）" in p or "()" in p, p  # 保留无空格括号骨架，题干通顺
+        assert "（\u3000）" not in p and "（" not in p and "(" not in p, p  # 空括号彻底删除
+    assert stems[0].endswith("？"), stems[0]  # 疑问式改问号，题干通顺
+    assert stems[1].endswith("。"), stems[1]  # 判断题保留句号
 
 
 if __name__ == "__main__":
