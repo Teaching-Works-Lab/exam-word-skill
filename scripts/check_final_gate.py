@@ -13,7 +13,12 @@ AI 痕迹都让整条流水线 fail-fast。这样即使换了生成路径、历�
 3. ``no_md_bold``       无 ** / __ 强调标记残留
 4. ``no_bullet``        自然语言段落无行首 "- " / "* " 列表标记
 5. ``no_ai_stamp``      无"作为AI/以下是/希望这些对你/Ok, here"等 AI 痕迹
+6. ``self_contained``   答案无外部引用（参见答案册 Txx / 详见评分细则 / 见另册）
+7. ``no_reference_word`` 答案块标签不带"参考"二字（暗示另有一份更权威答案）
+8. ``no_placeholder``   答案块无指向式占位（参考 4 条 / 提示词链：2；2；1 / 可指出的点）
 空段落/空白页由 check_pdf_pages.py 单独把关（表格布局需要空段，此处不查）。
+检查 6-8 只针对**答案类文档**（文件名含"答案/标注/评分"或 --answer-key 显式指定），
+学生卷不含答案、题干中出现"参考教材"属正常，不参与这三项。
 
 豁免：C 代码段落（含 ``#include`` / ``int main`` / ``w:br`` 软换行的段）
 不参与 1-5 检查——代码里的 ``*``、``/* */``、``#`` 都是合法 C 语法。
@@ -47,7 +52,21 @@ AI_STAMP = re.compile(
     r"注[：:]?\s*本(?:试卷|答案)[^。\n]{0,20}(?:由|经)AI)", re.I)
 
 CHECKS = ("no_backtick", "no_html_escape", "no_md_bold",
-          "no_bullet", "no_ai_stamp")
+          "no_bullet", "no_ai_stamp", "self_contained",
+          "no_reference_word", "no_placeholder")
+ANSWER_CHECKS = ("self_contained", "no_reference_word", "no_placeholder")
+
+# 外部引用：指向另一份文档才能判卷（§15.7）
+EXTERNAL_REF = re.compile(
+    r"(参见|详见|另见|见)\s*(答案册|评分细则|另册|参考答案|标准答案|另卷|附件)"
+    r"|参见\s*[A-Z]?\d+|见另册|答案另附|另附答案|详见配套")
+# 答案块标签里的"参考"二字：暗示另有权威答案（§15.7 用户硬规则）
+# 只匹配"参考答案[:：]"这种标签形态，不误伤正文"参考教材第3章"
+REFERENCE_LABEL = re.compile(r"^\s*参考答案(?:与评分(?:要点|细则|标准))?\s*[:：]\s*$")
+# 指向式占位：给线索不给答案（§15.9）
+PLACEHOLDER = re.compile(
+    r"参考\s*[一二三四五六七八九十\d]+\s*条|参考拆法|参考写法|提示词链\s*[:：]\s*[\d；;]+"
+    r"|可指出的点|见下表|答案略|略$|此处省略|按上述方法|如前所述")
 
 
 def is_code_para(p):
@@ -58,8 +77,9 @@ def is_code_para(p):
     return any(k in t for k in ("#include", "int main", "#define", "printf(", "scanf("))
 
 
-def audit(docx_path):
+def audit(docx_path, answer_key=False):
     doc = Document(str(docx_path))
+    answer_mode = answer_key or any(k in Path(docx_path).name for k in ('答案', '标注', '评分'))
     findings = {k: [] for k in CHECKS}
     for idx, p in enumerate(doc.element.body.iter(qn("w:p"))):
         text = "".join(t.text or "" for t in p.iter(qn("w:t")))
@@ -73,6 +93,13 @@ def audit(docx_path):
                 findings[name].append({"para": idx, "text": text[:90]})
         if BULLET.match(text):
             findings["no_bullet"].append({"para": idx, "text": text[:90]})
+        if answer_mode:
+            if EXTERNAL_REF.search(text):
+                findings["self_contained"].append({"para": idx, "text": text[:90]})
+            if REFERENCE_LABEL.match(text):
+                findings["no_reference_word"].append({"para": idx, "text": text[:90]})
+            if PLACEHOLDER.search(text.strip()):
+                findings["no_placeholder"].append({"para": idx, "text": text[:90]})
 
     checks = {k: {"pass": len(v) == 0, "count": len(v), "samples": v[:6]}
               for k, v in findings.items()}
@@ -85,12 +112,13 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="最终交付强制门禁：卷面 Markdown/HTML/AI 残留扫描")
     ap.add_argument("docx", nargs="+", help="待检查的 DOCX（可多个）")
     ap.add_argument("--json", dest="json_out", help="JSON 报告输出路径")
+    ap.add_argument("--answer-key", action="store_true", help="强制按答案类文档检查 6-8 项（默认按文件名判断）")
     args = ap.parse_args(argv)
 
     reports = []
     for f in args.docx:
         try:
-            reports.append(audit(f))
+            reports.append(audit(f, answer_key=args.answer_key))
         except Exception as e:  # noqa: BLE001
             reports.append({"file": f, "passed": False, "verdict": "ERROR",
                             "error": f"{type(e).__name__}: {e}", "checks": {}})

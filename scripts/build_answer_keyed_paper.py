@@ -44,7 +44,7 @@ import build_from_spec as bfs  # noqa: E402
 
 DEFAULT_TEMPLATE = SKILL / "assets/reference.docx"
 TYPES = ("单选题", "多选题", "判断题")
-RUBRIC_LABEL = "参考答案与评分要点："
+RUBRIC_LABEL = "答案与评分要点："  # 不用"参考"二字：暗示另有一份更权威答案（用户硬规则）
 # 卷面题干沿用学生卷 20pt；答案块统一 18pt（密度更高，避免末页孤页）。
 # 两者都由生成器显式设定，不是从答案册粘贴带来的「混血」（§11.3-6）。
 PAPER_LINE_PT = 20

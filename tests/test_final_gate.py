@@ -45,8 +45,34 @@ def test_gate_detects_html_and_ai():
 
 
 def test_gate_checks_list_complete():
-    assert set(gate.CHECKS) == {"no_backtick", "no_html_escape",
-                                "no_md_bold", "no_bullet", "no_ai_stamp"}
+    assert set(gate.CHECKS) == {"no_backtick", "no_html_escape", "no_md_bold",
+                                "no_bullet", "no_ai_stamp", "self_contained",
+                                "no_reference_word", "no_placeholder"}
+
+
+def test_gate_detects_external_ref():
+    """§15.7 外部引用：指向另一份文档才能判卷。"""
+    assert gate.EXTERNAL_REF.search("参见答案册 T30")
+    assert gate.EXTERNAL_REF.search("详见评分细则")
+    assert gate.EXTERNAL_REF.search("见另册")
+    assert not gate.EXTERNAL_REF.search("数据增强：对原图做旋转扩充样本")
+
+
+def test_gate_detects_reference_label_but_not_body():
+    """§15.8 只禁答案块标签行的"参考"，不误伤正文正常引用。"""
+    assert gate.REFERENCE_LABEL.match("参考答案与评分要点：")
+    assert gate.REFERENCE_LABEL.match("参考答案：")
+    assert not gate.REFERENCE_LABEL.match("依据教材参考答案核对第3章")
+    assert not gate.REFERENCE_LABEL.match("答案与评分要点：")
+
+
+def test_gate_detects_placeholder():
+    """§15.9 指向式占位：给线索不给答案。"""
+    assert gate.PLACEHOLDER.search("参考 4 条")
+    assert gate.PLACEHOLDER.search("提示词链：2；2；1")
+    assert gate.PLACEHOLDER.search("可指出的点")
+    assert gate.PLACEHOLDER.search("见下表")
+    assert not gate.PLACEHOLDER.search("（3 分）数据增强：对原图做旋转、裁剪扩充样本")
 
 
 if __name__ == "__main__":
