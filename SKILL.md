@@ -137,7 +137,8 @@ This Skill handles the **document side** (Word layout, templates, answer keys, a
 | Hand-code one course's answers into a "generic" derivation script | Externalize answers to JSON; let array lengths drive question counts (pitfalls §12.4) |
 | Rebuild a finalized student-paper DOCX from spec just to add answers | Derive in DOCX body and restore the 7 template parts (pitfalls §12.4) |
 | Bold a stem or `(1)(2)(3)(4)` sub-question stem | Never bold any stem; keep bold only on headers, section titles, answer labels, table headers. For finalized DOCX use `scripts/unbold_substems.py` (pitfalls §12.9) |
-| Gates report PASS but user says the paper is obviously wrong | Do not defend the gate: compare the finished DOCX table-by-table / paragraph-by-paragraph against the template and an already-finalized paper, then run `scripts/run_all_tests.py` (all 71 tests). Common cause: spec overwrote a template value, or function-style tests were never executed (pitfalls §17) |
+| Gates report PASS but user says the paper is obviously wrong | Do not defend the gate: compare the finished DOCX table-by-table / paragraph-by-paragraph against the template and an already-finalized paper, then run `scripts/run_all_tests.py` (all 81 tests). Common cause: spec overwrote a template value, or function-style tests were never executed (pitfalls §17) |
+| Upload a paper to 学习通 without setting difficulty, or invent a "reasonable" 易/中/难 gradient by feel | **Default rule, no need to be asked**: 校字〔2026〕71号 mandates 易 70-75% / 中 20-25% / 难 5-10% (34 questions → 24-25 / 7-8 / 2-3). Generate a difficulty-plan JSON, run `scripts/check_difficulty_plan.py` before import, then apply the分组 in 学习通 and re-read every question after reload. Applies to BOTH A and B papers (pitfalls §20) |
 
 If the first action is not the router, the template is re-derived, or a source copy is retained, stop and return to this workflow.
 
@@ -178,6 +179,7 @@ python scripts/check_final_gate.py paper.docx answer.docx    # §15.6/§15.7: MA
 # check_final_gate checks: no_backtick, no_html_escape, no_md_bold, no_bullet, no_ai_stamp,
 #                          self_contained, no_reference_word, no_placeholder, score_table_labels,
 #                          academic_term_current (§18: 卷头学期按当天日期自动推算)
+python scripts/check_difficulty_plan.py difficulty-plan.json  # §20: 学习通上传前必跑 — 71号 易70-75%/中20-25%/难5-10%
 python scripts/run_all_tests.py                             # single test entry: unittest + function-style tests (both are mandatory)
 python scripts/unbold_substems.py paper.docx answer.docx  # §12.9: strip bold from (1)(2) sub-question stems, keep title/header bold
 ```
