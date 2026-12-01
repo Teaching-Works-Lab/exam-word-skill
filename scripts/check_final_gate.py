@@ -17,6 +17,7 @@ AI 痕迹都让整条流水线 fail-fast。这样即使换了生成路径、历�
 7. ``no_reference_word`` 答案块标签不带"参考"二字（暗示另有一份更权威答案）
 8. ``no_placeholder``   答案块无指向式占位（参考 4 条 / 提示词链：2；2；1 / 可指出的点）
 9. ``score_table_labels`` 卷首得分表行标签为「题号 / 得分 / 阅卷人」（模板固定值，§3）
+10. ``academic_term_current`` 卷头学期按当天日期自动推算，不许沿用模板旧学期（§18）
 空段落/空白页由 check_pdf_pages.py 单独把关（表格布局需要空段，此处不查）。
 检查 6-8 只针对**答案类文档**（文件名含"答案/标注/评分"或 --answer-key 显式指定），
 学生卷不含答案、题干中出现"参考教材"属正常，不参与这三项。
@@ -54,7 +55,8 @@ AI_STAMP = re.compile(
 
 CHECKS = ("no_backtick", "no_html_escape", "no_md_bold",
           "no_bullet", "no_ai_stamp", "self_contained",
-          "no_reference_word", "no_placeholder", "score_table_labels")
+          "no_reference_word", "no_placeholder", "score_table_labels",
+          "academic_term_current")
 ANSWER_CHECKS = ("self_contained", "no_reference_word", "no_placeholder")
 
 # 外部引用：指向另一份文档才能判卷（§15.7）
@@ -101,6 +103,16 @@ def audit(docx_path, answer_key=False):
                 findings["no_reference_word"].append({"para": idx, "text": text[:90]})
             if PLACEHOLDER.search(text.strip()):
                 findings["no_placeholder"].append({"para": idx, "text": text[:90]})
+
+    # 卷头学期（§18）：按当天日期自动推算，禁止沿用模板默认值
+    from academic_term import check_term_in_text
+    header_text = "\n".join(p.text for p in doc.paragraphs[:8])
+    term_ok, found, expected = check_term_in_text(header_text)
+    if not term_ok:
+        findings["academic_term_current"].append({
+            "para": -2,
+            "text": f"卷头学期={found[0]}－{found[1]}学年第{'一' if found[2] == 1 else '二'}学期；"
+                    f"按今天应为 {expected[0]}－{expected[1]}学年第{'一' if expected[2] == 1 else '二'}学期"})
 
     # 得分表行标签（§3）：模板固定「题号/得分/阅卷人」，spec 写成「分数/得分」会覆盖错
     if doc.tables:

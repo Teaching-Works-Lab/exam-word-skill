@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """check_final_gate.py 与 clean_markdown 回归测试（不依赖 pytest）。"""
 import sys
+from datetime import date as _date
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -49,7 +50,7 @@ def test_gate_checks_list_complete():
     assert set(gate.CHECKS) == {"no_backtick", "no_html_escape", "no_md_bold",
                                 "no_bullet", "no_ai_stamp", "self_contained",
                                 "no_reference_word", "no_placeholder",
-                                "score_table_labels"}
+                                "score_table_labels", "academic_term_current"}
 
 
 def test_gate_detects_external_ref():
@@ -121,6 +122,38 @@ def test_answer_label_constants_use_current_wording():
     """§15.8：所有生成路径的答案块标签都不得带「参考」二字。"""
     assert bkp.RUBRIC_LABEL == "答案与评分要点："
     assert DERIVE_LABEL == "答案与评分要点："
+
+
+def test_academic_term_auto_calculation():
+    """§18：按日期自动推算学期，秋季=第一学期，春季=第二学期。"""
+    from academic_term import term_for, current_term
+    assert term_for("2026-12-01") == "2026－2027学年第一学期"
+    assert term_for("2026-09-01") == "2026－2027学年第一学期"
+    assert term_for("2027-01-20") == "2026－2027学年第一学期"
+    assert term_for("2026-03-15") == "2025－2026学年第二学期"
+    assert term_for("2026-08-20") == "2025－2026学年第二学期"
+    assert current_term(_date(2026, 12, 1)) == "2026－2027学年第一学期"
+
+
+def test_academic_term_gate_rejects_stale_term():
+    """§18：卷头沿用旧学期应被门禁拦下；无学期文本（导入版）跳过。"""
+    import tempfile
+    from docx import Document
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "paper.docx"
+        doc = Document()
+        doc.add_paragraph("2025－2026学年第二学期\t命题单位：某学院")
+        doc.save(f)
+        r = gate.audit(f)
+        assert r["checks"]["academic_term_current"]["count"] == 1
+        # 改成当期学期后通过
+        doc.paragraphs[0].text = "2026－2027学年第一学期\t命题单位：某学院"
+        doc.save(f)
+        assert gate.audit(f)["checks"]["academic_term_current"]["count"] == 0
+        # 学习通导入版没有卷头学期，不误报
+        doc.paragraphs[0].text = "1.【单选题】题干（　）"
+        doc.save(f)
+        assert gate.audit(f)["checks"]["academic_term_current"]["count"] == 0
 
 
 if __name__ == "__main__":

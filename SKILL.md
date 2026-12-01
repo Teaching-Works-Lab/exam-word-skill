@@ -176,7 +176,8 @@ python scripts/exam_pipeline.py run     --config pipeline.json     # §15: re-ru
 python scripts/exam_pipeline.py run     --config pipeline.json --from content --dry-run  # §15: preview plan
 python scripts/check_final_gate.py paper.docx answer.docx    # §15.6/§15.7: MANDATORY last gate — 9 checks below; exit 1 on FAIL; add to render.gates LAST
 # check_final_gate checks: no_backtick, no_html_escape, no_md_bold, no_bullet, no_ai_stamp,
-#                          self_contained, no_reference_word, no_placeholder, score_table_labels
+#                          self_contained, no_reference_word, no_placeholder, score_table_labels,
+#                          academic_term_current (§18: 卷头学期按当天日期自动推算)
 python scripts/run_all_tests.py                             # single test entry: unittest + function-style tests (both are mandatory)
 python scripts/unbold_substems.py paper.docx answer.docx  # §12.9: strip bold from (1)(2) sub-question stems, keep title/header bold
 ```
